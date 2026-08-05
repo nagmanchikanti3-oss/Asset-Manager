@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AgriMind AI Crop Advisory Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: advise
+    description: AI advisory operations
+  - name: history
+    description: Advisory history operations
+  - name: dashboard
+    description: Dashboard operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,143 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /advise/crop:
+    post:
+      operationId: adviseCrop
+      tags: [advise]
+      summary: AI crop recommendation
+      description: Analyzes soil and climate data to recommend crops using Gemini AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CropAdvisoryInput"
+      responses:
+        "201":
+          description: Crop advisory created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CropAdvisory"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /advise/diagnose:
+    post:
+      operationId: adviseDiagnose
+      tags: [advise]
+      summary: AI disease diagnosis
+      description: Diagnoses crop diseases from symptom descriptions using Gemini AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DiagnosisInput"
+      responses:
+        "201":
+          description: Diagnosis created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Diagnosis"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /history/{userId}:
+    get:
+      operationId: getHistory
+      tags: [history]
+      summary: Get all advisories for a user
+      description: Returns both crop advisories and disease diagnoses for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Advisory history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisoryHistory"
+
+  /history/crops/{userId}:
+    get:
+      operationId: getCropHistory
+      tags: [history]
+      summary: Get crop advisory history
+      description: Returns all past crop advisories for a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Crop advisory history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CropAdvisory"
+
+  /history/diagnoses/{userId}:
+    get:
+      operationId: getDiagnosisHistory
+      tags: [history]
+      summary: Get disease diagnosis history
+      description: Returns all past disease diagnoses for a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Diagnosis history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Diagnosis"
+
+  /dashboard/{userId}:
+    get:
+      operationId: getDashboard
+      tags: [dashboard]
+      summary: Get dashboard summary
+      description: Returns summary stats and recent advisories for the dashboard
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +177,280 @@ components:
       required:
         - status
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    CropAdvisoryInput:
+      type: object
+      required:
+        - nitrogen
+        - phosphorus
+        - potassium
+        - phLevel
+        - rainfall
+        - temperature
+        - region
+      properties:
+        userId:
+          type: ["number", "null"]
+        nitrogen:
+          type: number
+          minimum: 0
+          maximum: 140
+          description: Nitrogen content in mg/kg
+        phosphorus:
+          type: number
+          minimum: 0
+          maximum: 140
+          description: Phosphorus content in mg/kg
+        potassium:
+          type: number
+          minimum: 0
+          maximum: 140
+          description: Potassium content in mg/kg
+        phLevel:
+          type: number
+          minimum: 0
+          maximum: 14
+          description: Soil pH level (0-14)
+        rainfall:
+          type: number
+          minimum: 0
+          maximum: 5000
+          description: Annual rainfall in mm
+        temperature:
+          type: number
+          minimum: -10
+          maximum: 55
+          description: Average temperature in Celsius
+        region:
+          type: string
+          minLength: 1
+          description: Geographic region
+        season:
+          type: ["string", "null"]
+          description: "Growing season: Kharif, Rabi, or Zaid"
+        soilType:
+          type: ["string", "null"]
+          description: "Soil type: Red, Black Cotton, Alluvial, Laterite"
+
+    RecommendedCrop:
+      type: object
+      required:
+        - crop_name
+        - confidence_percentage
+        - why_it_fits
+        - water_requirement
+      properties:
+        crop_name:
+          type: string
+        confidence_percentage:
+          type: number
+        why_it_fits:
+          type: string
+        water_requirement:
+          type: string
+        yield_timeframe:
+          type: ["string", "null"]
+        initial_fertilizer:
+          type: ["string", "null"]
+
+    CropRecommendation:
+      type: object
+      required:
+        - recommended_crops
+        - soil_health_assessment
+        - immediate_actions
+      properties:
+        recommended_crops:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecommendedCrop"
+        soil_health_assessment:
+          type: string
+        immediate_actions:
+          type: array
+          items:
+            type: string
+
+    CropAdvisory:
+      type: object
+      required:
+        - id
+        - nitrogen
+        - phosphorus
+        - potassium
+        - phLevel
+        - rainfall
+        - temperature
+        - region
+        - aiRecommendation
+        - createdAt
+      properties:
+        id:
+          type: number
+        userId:
+          type: ["number", "null"]
+        nitrogen:
+          type: number
+        phosphorus:
+          type: number
+        potassium:
+          type: number
+        phLevel:
+          type: number
+        rainfall:
+          type: number
+        temperature:
+          type: number
+        region:
+          type: string
+        season:
+          type: ["string", "null"]
+        soilType:
+          type: ["string", "null"]
+        aiRecommendation:
+          $ref: "#/components/schemas/CropRecommendation"
+        createdAt:
+          type: string
+
+    DiagnosisInput:
+      type: object
+      required:
+        - cropName
+        - symptoms
+      properties:
+        userId:
+          type: ["number", "null"]
+        cropName:
+          type: string
+          minLength: 2
+          description: Name of the affected crop
+        symptoms:
+          type: string
+          minLength: 10
+          description: Description of symptoms and issues observed
+        growthStage:
+          type: ["string", "null"]
+          description: "Current growth stage: Seedling, Vegetative, Flowering, Harvesting"
+        region:
+          type: ["string", "null"]
+          description: Geographic region where the crop is grown
+
+    DiseaseAnalysis:
+      type: object
+      required:
+        - disease_name
+        - confidence_percentage
+        - description
+        - causes
+        - treatments
+        - prevention_tips
+        - severity
+      properties:
+        disease_name:
+          type: string
+        confidence_percentage:
+          type: number
+        description:
+          type: string
+        causes:
+          type: array
+          items:
+            type: string
+        treatments:
+          type: array
+          items:
+            type: string
+        prevention_tips:
+          type: array
+          items:
+            type: string
+        severity:
+          type: string
+          description: "Disease severity: Low, Medium, High, Critical"
+        affected_plant_parts:
+          type: ["string", "null"]
+
+    Diagnosis:
+      type: object
+      required:
+        - id
+        - cropName
+        - symptoms
+        - aiDiagnosis
+        - createdAt
+      properties:
+        id:
+          type: number
+        userId:
+          type: ["number", "null"]
+        cropName:
+          type: string
+        symptoms:
+          type: string
+        growthStage:
+          type: ["string", "null"]
+        region:
+          type: ["string", "null"]
+        aiDiagnosis:
+          $ref: "#/components/schemas/DiseaseAnalysis"
+        createdAt:
+          type: string
+
+    AdvisoryHistory:
+      type: object
+      required:
+        - cropAdvisories
+        - diagnoses
+      properties:
+        cropAdvisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CropAdvisory"
+        diagnoses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Diagnosis"
+
+    TopCrop:
+      type: object
+      required:
+        - cropName
+        - count
+      properties:
+        cropName:
+          type: string
+        count:
+          type: number
+
+    DashboardStats:
+      type: object
+      required:
+        - totalCropAdvisories
+        - totalDiagnoses
+        - recentCropAdvisories
+        - recentDiagnoses
+        - topCrops
+      properties:
+        totalCropAdvisories:
+          type: number
+        totalDiagnoses:
+          type: number
+        recentCropAdvisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CropAdvisory"
+        recentDiagnoses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Diagnosis"
+        topCrops:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopCrop"
