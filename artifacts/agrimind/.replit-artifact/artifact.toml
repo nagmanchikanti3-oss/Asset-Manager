@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "AgriMind: AI Crop Advisory Assistant"
+description = "A full-stack AI-powered agriculture advisory web app that helps farmers and agronomists get crop recommendations, disease diagnoses, and fertilizer schedules based on soil data, climate, and crop symptoms. Powered by Gemini AI with a PostgreSQL history log."
+version = "1.0.0"
+id = "artifacts/agrimind"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20898
+
+[services.development]
+run = "pnpm --filter @workspace/agrimind run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agrimind", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/agrimind/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20898"
+BASE_PATH = "/"

@@ -1,0 +1,267 @@
+Here is the comprehensive, production-ready Master Prompt designed to be pasted directly into an AI coding agent (like Cursor, Bolt, or Claude Code) to build the complete AI-Powered Agriculture Crop Advisory Assistant.
+
+MASTER PROMPT: AI-Powered Agriculture Crop Advisory Assistant
+1. Header & System Persona Role
+Role: You are an Expert Principal Full-Stack Engineer, AI Systems Architect, and UI/UX Designer.
+Task: Build a production-grade, end-to-end web application named "AgriMind: AI Crop Advisory Assistant."
+Execution Rule: You will write complete, robust, and deployable code. Do not use placeholders like // Add logic here. Implement all requested features, schemas, and security measures fully.
+
+2. Core Mission Directive
+Your mission is to architect and implement a secure, scalable, and highly intuitive full-stack application that leverages generative AI to provide precision agriculture advice. The system must seamlessly integrate a React frontend, an Express.js backend, a PostgreSQL database, and Google's Gemini AI model to deliver actionable insights to farmers and agronomists.
+
+3. Product Goal
+To build an intelligent agricultural assistant that analyzes soil data, environmental factors, and regional specifics to recommend the most viable crops, provide precise fertilizer schedules, and diagnose potential crop diseases. The application aims to maximize yield, optimize resource usage, and promote sustainable farming practices (focusing purely on plant-based crops/agriculture).
+
+4. Mandatory Features
+Intelligent Crop Recommender: Suggests optimal crops based on soil N-P-K values, pH, and weather data.
+
+AI Disease Diagnostics: Analyzes textual descriptions of crop symptoms (and optionally visual data) to identify diseases and suggest treatments.
+
+Custom Fertilizer Scheduling: Generates tailored, phase-by-phase fertilizer application plans.
+
+Advisory History Dashboard: Saves all AI-generated reports to a database for future reference.
+
+Responsive UI: A clean, mobile-first interface accessible for field workers and agronomists.
+
+5. Technology Requirements
+You must strictly adhere to the following tech stack:
+
+Frontend: React.js (Functional components, Hooks), Vite for bundling.
+
+Styling: Tailwind CSS (utility-first, responsive design, modern UI components).
+
+Backend: Node.js with Express.js.
+
+Database: PostgreSQL (Replit Postgres or standard Postgres connection).
+
+AI Integration: @google/genai (Official Google Gen AI SDK).
+
+Validation: Zod (for strictly validating frontend forms and backend API payloads).
+
+6. Application Pages (Routes)
+/ (Home/Landing): Introduction to AgriMind, value proposition, and call-to-action.
+
+/dashboard: Main hub showing recent advisories, quick actions, and weather summary.
+
+/advise/crop: Form to input soil and climate data; displays AI crop recommendations.
+
+/advise/diagnose: Form to input crop symptoms/issues; displays AI disease diagnosis and treatment.
+
+/history: Tabular view of all past saved advisories with expandable detail views.
+
+7. User Flow
+User lands on the application and navigates to the Dashboard.
+
+User selects a module (e.g., "Crop Recommendation").
+
+User fills out the highly structured Zod-validated form (Soil N-P-K, pH, region, season).
+
+Frontend submits data to the Express backend.
+
+Backend validates the payload using Zod, constructs a strict prompt, and calls the Gemini API using @google/genai.
+
+Gemini returns a strictly formatted JSON response.
+
+Backend saves the input and the AI response into PostgreSQL.
+
+Backend returns the JSON to the frontend, which renders it using clean, data-rich Tailwind components (cards, charts, tables).
+
+8. Target Domains & Categorization
+Design the application's domain logic around primary agricultural zones (e.g., adapting to conditions for crops like Paddy, Cotton, Maize, Groundnut, and pulses).
+
+Soil Types: Red, Black Cotton, Alluvial, Laterite.
+
+Seasons: Kharif (Monsoon), Rabi (Winter), Zaid (Summer).
+
+Action Categories: Pre-sowing, Vegetative stage, Flowering, Harvesting.
+
+9. Form & Advisory Configuration
+Crop Recommendation Form Inputs:
+
+nitrogen (mg/kg, number)
+
+phosphorus (mg/kg, number)
+
+potassium (mg/kg, number)
+
+ph_level (0-14, float)
+
+rainfall (mm, number)
+
+temperature (Celsius, number)
+
+region (string)
+
+AI Output Configuration: Must include top 3 crop matches, confidence score, expected yield timeframe, and initial fertilizer requirements.
+
+10. Database Schema (Production SQL for PostgreSQL)
+Execute the following schema creation:
+
+SQL
+CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(255) UNIQUE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS crop_advisories (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    n_value INTEGER,
+    p_value INTEGER,
+    k_value INTEGER,
+    ph_level DECIMAL(4,2),
+    rainfall INTEGER,
+    temperature DECIMAL(5,2),
+    region VARCHAR(255),
+    ai_recommendation JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS disease_diagnostics (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    crop_name VARCHAR(255),
+    symptoms TEXT,
+    ai_diagnosis JSONB NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+11. Row Level Security (RLS) / Data Isolation Rules
+For this implementation, emulate data isolation at the Express route level.
+
+Every request to /api/history or /api/advise must include a userId (passed via headers or body for this prototype).
+
+The backend must strictly append WHERE user_id = $1 to all SELECT and INSERT queries to ensure a user can only read and write their own agricultural data.
+
+12. Backend API Routes
+Implement these robust Express endpoints:
+
+POST /api/advise/crop - Accepts soil data, queries Gemini, saves to DB, returns JSON.
+
+POST /api/advise/diagnose - Accepts symptom data, queries Gemini, saves to DB, returns JSON.
+
+GET /api/history/:userId - Fetches all past advisories for a specific user.
+
+GET /api/health - Standard health check endpoint.
+
+13. Gemini SDK Setup & Server-Side Security
+Use the new SDK: npm install @google/genai
+
+Security Strictness: The @google/genai client must ONLY be instantiated on the Node.js backend. Never expose GEMINI_API_KEY to the React frontend.
+
+Initialization:
+
+JavaScript
+import { GoogleGenAI } from '@google/genai';
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+14. AI System Prompt
+Use this exact System Instruction when configuring the Gemini model (e.g., gemini-2.5-flash):
+
+"You are AgriMind, an expert agronomist, soil scientist, and botanical pathologist. Your sole purpose is to provide highly accurate, sustainable, and data-driven agricultural advice. You communicate clearly, prioritizing actionable steps for farmers. You must strictly adhere to the requested JSON schemas. Base your recommendations on established agricultural sciences, optimizing for local climates and soil health. Never recommend synthetic chemicals that are globally banned. Focus entirely on plant-based crop agriculture."
+
+15. Detailed AI Prompts (with required JSON Schemas)
+When calling ai.models.generateContent, you must use the responseSchema property to enforce JSON structure.
+
+Crop Recommendation Schema Requirement:
+
+JSON
+{
+  "type": "OBJECT",
+  "properties": {
+    "recommended_crops": {
+      "type": "ARRAY",
+      "items": {
+        "type": "OBJECT",
+        "properties": {
+          "crop_name": { "type": "STRING" },
+          "confidence_percentage": { "type": "INTEGER" },
+          "why_it_fits": { "type": "STRING" },
+          "water_requirement": { "type": "STRING" }
+        }
+      }
+    },
+    "soil_health_assessment": { "type": "STRING" },
+    "immediate_actions": {
+      "type": "ARRAY",
+      "items": { "type": "STRING" }
+    }
+  }
+}
+16. Zod Validation Requirements
+Create a shared/schemas.js file used by both frontend (React Hook Form) and backend (Express middleware).
+
+CropAdvisorySchema: n (0-140), p (0-140), k (0-140), ph (0-14), temp (-10 to 55), rainfall (0 to 5000).
+
+DiagnosisSchema: cropName (min 2 chars), symptoms (min 10 chars).
+
+Throw explicit 400 Bad Request errors on the backend if validation fails.
+
+17. Frontend Components List
+Build the following reusable React components in Tailwind:
+
+Navbar: Responsive top navigation.
+
+MetricCard: For displaying N, P, K, and pH values visually on the dashboard.
+
+CropRecommendationCard: Displays the AI JSON output with progress bars for confidence scores.
+
+DataForm: A reusable form wrapper handling Zod errors and loading states (spinners).
+
+HistoryTable: A responsive data table with pagination or scroll for past records.
+
+18. Security Requirements
+CORS: Configure Express to accept requests only from the frontend origin.
+
+Sanitization: Use parameterization (e.g., $1, $2) for ALL PostgreSQL queries. No template literal SQL strings.
+
+Error Handling: Never leak API keys or database stack traces to the frontend. Return standardized { error: "Message" } JSON.
+
+19. Environment Variables Template
+Provide a .env.example file:
+
+PORT=5000
+DATABASE_URL=postgresql://user:password@host:port/dbname
+GEMINI_API_KEY=your_google_gemini_api_key
+CLIENT_URL=http://localhost:5173
+20. Suggested Folder Structure
+Implement a clean mono-repo structure:
+
+Plaintext
+/agrimind
+  /backend
+    /controllers
+    /db
+    /routes
+    server.js
+  /frontend
+    /src
+      /components
+      /pages
+      /services
+      App.jsx
+  /shared
+    schemas.js
+21. Implementation Phases
+Phase 1: Setup & DB: Initialize Vite React app and Node Express server. Connect to PostgreSQL and run schema creation.
+
+Phase 2: Backend API & AI: Build Express routes, integrate Zod validation, and set up @google/genai with system prompts and JSON schemas.
+
+Phase 3: Frontend UI: Build Tailwind components, integrate React Router, and connect forms to backend endpoints.
+
+Phase 4: State & UX: Add loading states, error toasts, and polish the responsive design.
+
+22. Acceptance Criteria
+The app runs locally without errors.
+
+A user can submit soil data and receive a strictly structured, intelligent crop recommendation within 5 seconds.
+
+The AI response correctly adheres to the defined JSON schema.
+
+All queries are saved to Postgres and can be retrieved on the History page.
+
+SQL injections are prevented via parameterized queries.
+
+Forms prevent submission of invalid data (e.g., pH of 25) via Zod.
+
+23. Final Instruction to Coding Agent
+"Begin implementation immediately. Start with Phase 1 by creating the folder structure, initializing the package.json files for both frontend and backend, and setting up the PostgreSQL connection and schema. Output complete files. Do not skip any configurations."
